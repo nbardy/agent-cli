@@ -402,6 +402,10 @@ export const MODEL_CATALOG = [
         "reasoning": null
       },
       {
+        "id": "gemini-4-neon",
+        "reasoning": null
+      },
+      {
         "id": "grok-4.7-xhigh",
         "reasoning": null
       },

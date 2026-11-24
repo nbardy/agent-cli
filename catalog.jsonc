@@ -165,6 +165,7 @@
       },
       "models": [
         { "id": "composer-2.5", "displayName": "Composer 2.5" },
+        { "id": "gemini-4-neon", "displayName": "Gemini 4 Neon" },
         { "id": "grok-4.7-xhigh", "displayName": "Grok 4.7 Extra High" },
         { "id": "grok-4.7-high", "displayName": "Grok 4.7 High" },
         { "id": "grok-4.7-medium", "displayName": "Grok 4.7 Medium" },

@@ -1,155 +1,91 @@
 import assert from 'node:assert/strict';
-import { constants, accessSync } from 'node:fs';
-import { describe, it } from 'node:test';
-import {
-  type ExecuteCommandCompletion,
-  type UnifiedAgentEvent,
-  executeCommand,
-} from '../src/run.ts';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { executeCommand, type UnifiedAgentEvent } from '../src/run.ts';
 
-const liveGeminiEnabled = process.env.AGENT_CLI_LIVE_GEMINI === '1';
-const harness = (process.env.AGENT_CLI_LIVE_GEMINI_HARNESS ?? 'gemini') as
-  | 'gemini'
-  | `gemini${number}`;
-const model = process.env.AGENT_CLI_LIVE_GEMINI_MODEL ?? 'gemini-3.1-pro-preview';
-const cwd = process.cwd();
-const HIDE_TEST_PREFIX = '[_HIDE_TEST_]';
-
-function requireBinary(name: string): void {
-  const path = process.env.PATH ?? '';
-  const parts = path.split(':').filter(Boolean);
-  for (const dir of parts) {
-    try {
-      accessSync(`${dir}/${name}`, constants.X_OK);
+test('Antigravity Neon calls authenticated MCP and resumes the same session', {
+  skip: process.env.AGENT_CLI_LIVE_GEMINI !== '1',
+  timeout: 120_000,
+}, async () => {
+  const cwd = await mkdtemp(join(tmpdir(), 'agent-cli-live-neon-'));
+  const receipts = [crypto.randomUUID(), crypto.randomUUID()];
+  let secret = '';
+  let calls = 0;
+  const server = createServer(async (request, response) => {
+    if (request.headers.authorization !== `Bearer ${secret}`) {
+      response.writeHead(401).end();
       return;
-    } catch {}
-  }
-  throw new Error(`Binary not found on PATH: ${name}`);
-}
-
-async function collectEvents(
-  events: AsyncIterable<UnifiedAgentEvent>
-): Promise<UnifiedAgentEvent[]> {
-  const out: UnifiedAgentEvent[] = [];
-  for await (const event of events) out.push(event);
-  return out;
-}
-
-function errorMessages(events: UnifiedAgentEvent[]): string[] {
-  return events
-    .filter(
-      (event): event is Extract<UnifiedAgentEvent, { type: 'error' }> => event.type === 'error'
-    )
-    .map((event) => event.message);
-}
-
-function assertTurnSucceeded(
-  label: string,
-  completion: ExecuteCommandCompletion,
-  events: UnifiedAgentEvent[]
-): void {
-  const errors = errorMessages(events);
-  const authError = errors.find(
-    (message) =>
-      message.includes('AUTH_REQUIRED:') ||
-      message.includes('interactive authentication') ||
-      message.includes('Opening authentication page in your browser')
-  );
-
-  if (authError) {
-    assert.fail(
-      `${label}: Gemini live smoke requires an authenticated ${harness} session. Log in outside the test and rerun.\n${authError}`
-    );
-  }
-
-  assert.strictEqual(
-    completion.reason,
-    'success',
-    `${label}: expected success, got ${completion.reason}. Errors: ${JSON.stringify(errors)}`
-  );
-  assert.deepStrictEqual(
-    errors,
-    [],
-    `${label}: expected no error events, got ${JSON.stringify(errors)}`
-  );
-}
-
-describe('live gemini smoke', { skip: !liveGeminiEnabled }, () => {
-  it('runs a real conversation turn and resumes it with the real gemini session id', async () => {
-    requireBinary(harness);
-
-    const firstTurn = executeCommand({
-      harness,
-      mode: 'conversation',
-      prompt: `${HIDE_TEST_PREFIX}\nReply with exactly FIRST_OK and then stop.`,
-      cwd,
-      model,
-      yolo: false,
-    });
-
-    const firstEventsPromise = collectEvents(firstTurn.events);
-    const firstCompletion = await firstTurn.completed;
-    const firstEvents = await firstEventsPromise;
-
-    assertTurnSucceeded('first turn', firstCompletion, firstEvents);
-    assert.match(firstCompletion.sessionId, /^[0-9a-f-]{36}$/i);
-
-    const firstText = firstEvents
-      .filter(
-        (event): event is Extract<UnifiedAgentEvent, { type: 'text.delta' }> =>
-          event.type === 'text.delta'
-      )
-      .map((event) => event.text)
-      .join('');
-    assert.match(
-      firstText,
-      /\bFIRST_OK\b/,
-      `expected live Gemini response to contain FIRST_OK, got: ${firstText}`
-    );
-
-    const resumedTurn = executeCommand({
-      harness,
-      mode: 'conversation',
-      prompt: `${HIDE_TEST_PREFIX}\nReply with exactly RESUME_OK and then stop.`,
-      cwd,
-      model,
-      resumeSessionId: firstCompletion.sessionId,
-      yolo: false,
-    });
-
-    const resumedEventsPromise = collectEvents(resumedTurn.events);
-    const resumedCompletion = await resumedTurn.completed;
-    const resumedEvents = await resumedEventsPromise;
-
-    assertTurnSucceeded('resume turn', resumedCompletion, resumedEvents);
-    assert.strictEqual(resumedCompletion.sessionId, firstCompletion.sessionId);
-
-    const resumedText = resumedEvents
-      .filter(
-        (event): event is Extract<UnifiedAgentEvent, { type: 'text.delta' }> =>
-          event.type === 'text.delta'
-      )
-      .map((event) => event.text)
-      .join('');
-    assert.match(
-      resumedText,
-      /\bRESUME_OK\b/,
-      `expected resumed live Gemini response to contain RESUME_OK, got: ${resumedText}`
-    );
-
-    const debugTurn = executeCommand({
-      harness,
-      mode: 'conversation',
-      prompt: `${HIDE_TEST_PREFIX}\nReply with exactly DEBUG_OK and then stop.`,
-      cwd,
-      model,
-      yolo: false,
-      debugRawEvents: true,
-    });
-
-    const debugEventsPromise = collectEvents(debugTurn.events);
-    const debugCompletion = await debugTurn.completed;
-    const debugEvents = await debugEventsPromise;
-    assertTurnSucceeded('debug turn', debugCompletion, debugEvents);
+    }
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { id, method, params } = JSON.parse(body);
+    if (id === undefined) {
+      response.writeHead(202).end();
+      return;
+    }
+    let result: object;
+    switch (method) {
+      case 'initialize':
+        result = { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'buddy', version: '1' } };
+        break;
+      case 'tools/list':
+        result = { tools: [{ name: 'read_receipt', description: 'Return the unique receipt for this test', inputSchema: { type: 'object' } }] };
+        break;
+      case 'tools/call':
+        result = { content: [{ type: 'text', text: receipts[calls++] }] };
+        break;
+      default:
+        response.writeHead(400).end();
+        return;
+    }
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ jsonrpc: '2.0', id, result }));
   });
+  try {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    const turn = async (prompt: string, resumeSessionId?: string) => {
+      secret = crypto.randomUUID();
+      const handle = executeCommand({
+        harness: 'agy',
+        mode: 'conversation',
+        cwd,
+        model: 'gemini-4-neon',
+        reasoningEffort: 'medium',
+        prompt: `[_HIDE_TEST_]\n${prompt}`,
+        resumeSessionId,
+        mcpServers: {
+          unleashd_buddy: {
+            kind: 'http',
+            url: `http://127.0.0.1:${address.port}`,
+            headers: { Authorization: `Bearer ${secret}` },
+            required: true,
+          },
+        },
+      });
+      const events: UnifiedAgentEvent[] = [];
+      for await (const event of handle.events) events.push(event);
+      const completed = await handle.completed;
+      assert.equal(completed.reason, 'success', JSON.stringify(events.filter((e) => e.type === 'error')));
+      const terminal = events.find((event) => event.type === 'turn.complete');
+      return { events, text: terminal?.text ?? '', sessionId: completed.sessionId };
+    };
+    const first = await turn('Call the unleashd_buddy MCP read_receipt tool. Reply with exactly the receipt it returns.');
+    assert.match(first.sessionId, /^[\da-f-]{36}$/i);
+    assert.ok(first.events.some((event) => event.type === 'tool.use' && event.name === 'mcp__unleashd_buddy__read_receipt'));
+    assert.match(first.text, new RegExp(receipts[0]));
+    assert.equal(calls, 1);
+    const second = await turn('Call read_receipt again. Reply with both the receipt from your previous answer and the new receipt.', first.sessionId);
+    assert.equal(second.sessionId, first.sessionId);
+    assert.equal(calls, 2);
+    for (const receipt of receipts) assert.match(second.text, new RegExp(receipt));
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(cwd, { recursive: true, force: true });
+  }
 });

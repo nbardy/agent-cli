@@ -58,3 +58,15 @@ Two traps, both pinned by `test/usage.test.ts`:
   its subagent messages measure the subagent's own context.
 - `gemini` and `cursor` have not been investigated; they emit no `usage` event
   because nobody has looked, not because they lack the data.
+
+
+## Antigravity
+
+```sh
+agent-cli run --harness agy --model gemini-4-neon --reasoning medium --prompt "Explain this repository"
+```
+
+Install and sign into [Antigravity CLI](https://antigravity.google/docs/cli/install/) first.
+`gemini` resolves to the same harness, and numbered Gemini CLI aliases still use their original
+binaries. Conversation turns use ACP for provider session IDs and per-session MCP configuration.
+To verify Neon with a real tool call and resume, run `pnpm test:live:gemini`.

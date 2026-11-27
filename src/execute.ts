@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { createAsyncQueue } from './async-queue.ts';
 import {
   classifyError,
@@ -54,6 +55,7 @@ function createStdoutProcessor(
   updateSession: (json: unknown) => void,
   markStdout: () => void
 ) {
+  const decoder = new StringDecoder('utf8');
   let stdoutBuffer = '';
   let bufferedRawStdoutLines: string[] = [];
   let sawParsedStdoutJson = false;
@@ -101,7 +103,7 @@ function createStdoutProcessor(
   return {
     onChunk(chunk: Buffer): void {
       markStdout();
-      const text = chunk.toString();
+      const text = decoder.write(chunk);
       if (request.mode === 'single-shot') {
         if (request.debugRawEvents && text.length > 0) {
           process.stderr.write(`${rawPrefix}${text}`);
@@ -120,7 +122,12 @@ function createStdoutProcessor(
       for (const line of lines) processJsonLine(line);
     },
     flush(): void {
-      if (request.mode !== 'conversation') return;
+      const end = decoder.end();
+      if (request.mode !== 'conversation') {
+        if (end) emit({ type: 'text.delta', text: end });
+        return;
+      }
+      stdoutBuffer += end;
       const trailing = stdoutBuffer.trim();
       if (trailing) {
         if (request.debugRawEvents)
@@ -323,7 +330,7 @@ export function turnCommand(
       ...permissions.args,
       ...(request.extraArgs ?? []),
     ],
-    ...(reasoningEffort && (canonicalHarness === 'codex' || canonicalHarness === 'claude' || canonicalHarness === 'muse' || canonicalHarness === 'pi')
+    ...(reasoningEffort && getHarness(request.harness).reasoningFlags
       ? { reasoning: reasoningEffort }
       : {}),
   };

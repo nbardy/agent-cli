@@ -27,7 +27,8 @@ export function parseModelString(spec: string): ModelString | ModelStringError {
   const colon = spec.indexOf(':');
   if (colon < 1 || colon === spec.length - 1 || spec.trim() !== spec)
     return invalid('syntax', 'Expected harness:model[:effort]; a harness is required.');
-  const provider = spec.slice(0, colon);
+  const harness = spec.slice(0, colon);
+  const provider = harness === 'agy' ? 'gemini' : harness;
   const rest = spec.slice(colon + 1);
   const catalog = MODEL_CATALOG.find(p => p.id === provider);
   if (!catalog) return invalid('harness', `Unknown harness "${provider}".`);

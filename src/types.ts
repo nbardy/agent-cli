@@ -13,7 +13,7 @@
 /** Adding a harness = adding one entry here + one config in harnesses/ */
 export type Harness = 'claude' | 'codex' | 'opencode' | 'gemini' | 'cursor' | 'muse' | 'pi';
 export type GeminiAlias = `gemini${number}`;
-export type HarnessName = Harness | GeminiAlias;
+export type HarnessName = Harness | 'agy' | GeminiAlias;
 
 // =============================================================================
 // Prompt & stdin behavior
@@ -288,6 +288,9 @@ export interface HarnessConfig {
 
   /** How the prompt is delivered to the CLI */
   readonly promptVia: PromptDelivery;
+
+  /** Final transport adaptation when a CLI needs an interactive protocol driver. */
+  readonly prepareCommand?: (spec: CommandSpec, options: BuildOptions) => CommandSpec;
 
   /** Flag name when promptVia is 'flag' (e.g. '-p') */
   readonly promptFlag?: string;

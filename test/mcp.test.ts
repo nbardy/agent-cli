@@ -149,7 +149,8 @@ describe('MCP encoding', () => {
     assert.strictEqual(harnessSupportsMcp('claude'), true);
     assert.strictEqual(harnessSupportsMcp('opencode'), true);
     assert.strictEqual(harnessSupportsMcp('muse'), true);
-    assert.strictEqual(harnessSupportsMcp('gemini'), false);
+    assert.strictEqual(harnessSupportsMcp('gemini'), true);
+    assert.strictEqual(harnessMcpCapability('agy'), 'required');
     assert.strictEqual(harnessSupportsMcp('gemini2'), false);
     assert.strictEqual(harnessSupportsMcp('cursor'), true);
   });

@@ -14,7 +14,8 @@ test('model strings use catalog-local effort recognition and explicit harnesses'
     ['codex:gpt-6.2-sol:ultra',{t:'seat',provider:'codex',model:'gpt-6.2-sol',effort:{t:'given',value:'ultra'}}],
     ['opencode:openrouter/vendor/model:free',{t:'seat',provider:'opencode',model:'openrouter/vendor/model:free',effort:{t:'none'}}],
     ['opencode:openrouter/vendor/model:high',{t:'seat',provider:'opencode',model:'openrouter/vendor/model:high',effort:{t:'none'}}],
-    ['gemini:gemini-2.5-pro',{t:'seat',provider:'gemini',model:'gemini-2.5-pro',effort:{t:'none'}}],
+    ['agy:gemini-4-neon:xhigh',{t:'seat',provider:'gemini',model:'gemini-4-neon',effort:{t:'given',value:'xhigh'}}],
+    ['gemini:gemini-2.5-pro',{t:'seat',provider:'gemini',model:'gemini-4-neon',effort:{t:'defaulted',value:'medium'}}],
   ] as const) assert.deepEqual(parseModelString(spec),expected,spec);
   for (const spec of ['gpt-6.1-sol','wat:model','codex:','buddy:some-id','claude:opus-9-9','codex:gpt-6-luna:ultra','claude:claude-sonnet-5-5:ultra','codex:gpt-6.1-sol:banana']) {
     assert.equal(parseModelString(spec).t,'invalid',spec);

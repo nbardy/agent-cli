@@ -5,6 +5,7 @@ import { createClaudeParser } from './claude.ts';
 import { parseCodex } from './codex.ts';
 import { createCursorParser } from './cursor.ts';
 import { parseGemini } from './gemini.ts';
+import { parseAgy } from './agy.ts';
 import { createMuseParser } from './muse.ts';
 import { createPiParser } from './pi.ts';
 import { parseOpenCode } from './opencode.ts';
@@ -24,7 +25,8 @@ function parserOf(harness: Harness): HarnessParser {
     case 'opencode':
       return parseOpenCode;
     case 'gemini':
-      return parseGemini;
+      // Numbered aliases and pre-upgrade execution journals still emit Gemini CLI JSON.
+      return (json) => asObject(json)?.event !== undefined ? parseAgy(json) : parseGemini(json);
     case 'cursor':
       return createCursorParser();
     case 'pi':

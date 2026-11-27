@@ -12,6 +12,7 @@ import { claudeConfig } from './claude.ts';
 import { codexConfig } from './codex.ts';
 import { cursorConfig } from './cursor.ts';
 import { geminiConfig } from './gemini.ts';
+import { legacyGeminiConfig } from './legacy-gemini.ts';
 import { museConfig } from './muse.ts';
 import { piConfig } from './pi.ts';
 import { opencodeConfig } from './opencode.ts';
@@ -34,7 +35,7 @@ export function isGeminiAlias(name: string): name is Extract<HarnessName, `gemin
 }
 
 export function canonicalizeHarness(name: HarnessName | string): Harness {
-  return isGeminiAlias(name) ? 'gemini' : (name as Harness);
+  return name === 'agy' || isGeminiAlias(name) ? 'gemini' : (name as Harness);
 }
 
 /** Get a harness config by name. Throws on unknown harness. */
@@ -48,8 +49,8 @@ export function getHarness(name: HarnessName | string): HarnessConfig {
 
   // Gemini aliases (gemini1/gemini2/gemini3) share CLI syntax but target
   // different binaries/wrappers so credentials stay isolated.
-  if (name !== canonical) {
-    return { ...config, binary: name };
+  if (isGeminiAlias(name)) {
+    return { ...legacyGeminiConfig, binary: name };
   }
 
   return config;

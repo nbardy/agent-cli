@@ -23,7 +23,7 @@ Usage:
   agent-cli info <harness>                      Show harness details
 
 Options:
-  --harness <name>         Agent CLI to invoke (claude, codex, opencode, gemini, cursor, muse, gemini1, gemini2, gemini3)
+  --harness <name>         Agent CLI to invoke (claude, codex, opencode, agy (gemini), cursor, muse, gemini1, gemini2, gemini3)
   --model <id>             Model identifier (harness-specific)
   --prompt <text>          Prompt text
   --session <id>           Session ID (for create or resume)
@@ -187,6 +187,9 @@ function parseRunRequest(rest: string[]): ExecuteCommandRequest {
     };
   }
 
+  if (harnessName === 'gemini' || harnessName === 'agy') {
+    return { ...base, harness: harnessName, reasoningEffort: opts.reasoning as string | undefined };
+  }
   return base as ExecuteCommandRequest;
 }
 

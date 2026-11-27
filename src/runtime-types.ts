@@ -139,7 +139,7 @@ type MuseExecuteCommandRequest = BaseExecuteCommandRequest<'muse'> & {
 };
 
 type NoExtraExecuteCommandRequest<
-  THarness extends Exclude<HarnessName, 'codex' | 'claude' | 'muse' | 'pi'>,
+  THarness extends Exclude<HarnessName, 'codex' | 'claude' | 'muse' | 'pi' | 'gemini' | 'agy'>,
 > = BaseExecuteCommandRequest<THarness> & {
   reasoningEffort?: never;
   fullAuto?: never;
@@ -151,7 +151,7 @@ export type ExecuteCommandRequest =
   | (BaseExecuteCommandRequest<'pi'> & { reasoningEffort?: string; fullAuto?: never })
   | MuseExecuteCommandRequest
   | NoExtraExecuteCommandRequest<'opencode'>
-  | NoExtraExecuteCommandRequest<'gemini'>
+  | (BaseExecuteCommandRequest<'gemini' | 'agy'> & { reasoningEffort?: string; fullAuto?: never })
   | NoExtraExecuteCommandRequest<'cursor'>
   | NoExtraExecuteCommandRequest<GeminiAlias>;
 

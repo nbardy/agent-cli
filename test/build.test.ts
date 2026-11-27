@@ -314,27 +314,15 @@ describe('opencode', () => {
 // =============================================================================
 
 describe('gemini', () => {
-  it('builds basic command with -p flag and -m', () => {
-    const spec = buildCommand('gemini', {
-      model: 'gemini-2.5-pro',
-      prompt: 'hello',
-    });
-    assert.deepStrictEqual(spec.argv, ['gemini', '-m', 'gemini-2.5-pro', '-p', 'hello']);
-    assert.strictEqual(spec.stdin, 'close');
+  it('runs Antigravity for both names, with native model and effort flags', () => {
+    for (const harness of ['agy', 'gemini']) {
+      const spec = buildCommand(harness, { model: 'gemini-4-neon', reasoning: 'medium', prompt: '-hello' });
+      assert.deepEqual(spec.argv, ['agy', '--disable-slash-commands', '--model', 'gemini-4-neon', '--effort', 'medium', '--print=-hello']);
+      assert.equal(spec.stdin, 'close');
+    }
   });
 
-  it('resume uses --resume with the provided sessionId', () => {
-    const spec = buildCommand('gemini', {
-      model: 'gemini-2.5-pro',
-      prompt: 'continue',
-      sessionId: 'my-session',
-      resume: true,
-    });
-    assert.ok(spec.argv.includes('--resume'));
-    assert.ok(spec.argv.includes('my-session'));
-  });
-
-  it('fork throws — gemini has no native fork (TBD cp+resume)', () => {
+  it('fork throws — Antigravity has no fork support', () => {
     assert.throws(
       () =>
         buildCommand('gemini', {
@@ -346,12 +334,9 @@ describe('gemini', () => {
     );
   });
 
-  it('includes --yolo when bypass requested', () => {
-    const spec = buildCommand('gemini', {
-      prompt: 'test',
-      bypassPermissions: true,
-    });
-    assert.ok(spec.argv.includes('--yolo'));
+  it('only includes the Antigravity permission bypass when requested', () => {
+    assert.ok(buildCommand('agy', { prompt: 'test', bypassPermissions: true }).argv.includes('--dangerously-skip-permissions'));
+    assert.ok(!buildCommand('agy', { prompt: 'test' }).argv.includes('--dangerously-skip-permissions'));
   });
 
   it('accepts arbitrary numbered aliases like gemini11', () => {
@@ -777,7 +762,7 @@ describe('reasoning', () => {
   });
 
   it('reasoning is ignored for harnesses without reasoningFlags', () => {
-    for (const harness of ['opencode', 'gemini', 'cursor']) {
+    for (const harness of ['opencode', 'gemini2', 'cursor']) {
       const spec = buildCommand(harness, {
         prompt: 'test',
         reasoning: 'high',
@@ -823,7 +808,7 @@ describe('model loop', () => {
       'muse-spark-1.3', // bare form → meta/ qualified
       'meta/muse-spark-1.3-contributor',
     ],
-    gemini: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+    gemini: ['gemini-4-neon', 'gemini-3.8-flash'],
     cursor: [
       'composer-2.5',
       'grok-4.7-xhigh',
@@ -839,6 +824,7 @@ describe('model loop', () => {
 
   function expectedBinary(harness: string): string {
     if (harness === 'cursor') return 'agent';
+    if (harness === 'gemini') return 'agy';
     return harness;
   }
 
@@ -875,7 +861,11 @@ describe('model loop', () => {
           sessionId: 'test-session',
           resume: true,
         });
-        assert.strictEqual(spec.argv[0], expectedBinary(harness));
+        assert.equal(spec.argv[0], harness === 'gemini' ? process.execPath : expectedBinary(harness));
+        if (harness === 'gemini') {
+          assert.equal(spec.stdin, 'prompt');
+          assert.equal(JSON.parse(spec.argv[2]).resume, 'test-session');
+        }
         // Muse uses --session-id for both create and resume (unlike Claude's --resume)
         if (harness === 'muse') {
           assert.ok(

@@ -365,23 +365,35 @@ export const MODEL_CATALOG = [
   {
     "id": "gemini",
     "dynamic": false,
-    "aliases": {},
+    "aliases": {
+      "gemini-3.1-pro-preview": "gemini-4-neon",
+      "gemini-2.5-pro": "gemini-4-neon",
+      "gemini-2.5-flash": "gemini-3.8-flash",
+      "gemini-2.0-flash": "gemini-3.8-flash"
+    },
     "models": [
       {
-        "id": "gemini-3.1-pro-preview",
-        "reasoning": null
+        "id": "gemini-4-neon",
+        "reasoning": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "medium"
+        }
       },
       {
-        "id": "gemini-2.5-pro",
-        "reasoning": null
-      },
-      {
-        "id": "gemini-2.5-flash",
-        "reasoning": null
-      },
-      {
-        "id": "gemini-2.0-flash",
-        "reasoning": null
+        "id": "gemini-3.8-flash",
+        "reasoning": {
+          "levels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "medium"
+        }
       }
     ]
   },

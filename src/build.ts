@@ -166,7 +166,7 @@ function buildFromConfig(config: HarnessConfig, options: BuildOptions): CommandS
     }
   }
 
-  return {
+  const command: CommandSpec = {
     argv,
     stdin: config.stdin,
     stdout: config.stdout,
@@ -175,4 +175,5 @@ function buildFromConfig(config: HarnessConfig, options: BuildOptions): CommandS
     ...(config.envDefaults ? { envDefaults: config.envDefaults } : {}),
     ownedPaths: mcpEncoding.ownedPaths,
   };
+  return config.prepareCommand?.(command, options) ?? command;
 }

@@ -179,9 +179,9 @@ const BEFORE: ReadonlyArray<readonly [string, ExecuteCommandRequest, readonly st
     ['opencode', 'run', '--auto', '-m', 'opencode/x', '--format', 'json', 'hi'],
   ],
   [
-    'gemini',
-    { harness: 'gemini', mode: 'conversation', prompt: 'hi', cwd: '/w' },
-    ['gemini', '--yolo', '--output-format', 'stream-json', '-p', 'hi'],
+    'legacy gemini',
+    { harness: 'gemini2', mode: 'conversation', prompt: 'hi', cwd: '/w' },
+    ['gemini2', '--yolo', '--output-format', 'stream-json', '-p', 'hi'],
   ],
 ];
 

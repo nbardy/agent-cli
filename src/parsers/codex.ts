@@ -244,8 +244,18 @@ export function parseCodex(json: unknown): UnifiedAgentEvent[] {
         ];
       }
       if (itemType === 'mcp_tool_call') {
+        // Codex names an MCP call by `server` + `tool` (it has no `name`), so this used to emit
+        // an anonymous `mcp_tool` with no input and callers could not tell a Buddy `post` from
+        // any other tool (2026-12-07: Codex posts never counted). Same `mcp__server__tool` form
+        // as Claude. Guard: test/tool-results.test.ts "codex names an MCP call by server and tool".
+        const server = asString(item?.server);
+        const tool = asString(item?.tool);
         return [
-          { type: 'tool.use', name: asString(item?.name) ?? 'mcp_tool', input: {} },
+          {
+            type: 'tool.use',
+            name: server && tool ? `mcp__${server}__${tool}` : (asString(item?.name) ?? 'mcp_tool'),
+            input: asObject(item?.arguments) ?? {},
+          },
           {
             type: 'tool.result',
             output: item?.result,

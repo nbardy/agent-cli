@@ -73,3 +73,15 @@ for (const failed of [false, true]) {
     });
   }
 }
+
+// Regression 2026-12-07: `codex exec --json` reports an MCP call as `server` + `tool` +
+// `arguments` (shape copied from a live Buddy turn's stdout). The parser read a `name` field that
+// codex never sends, so every MCP call became an anonymous `mcp_tool` with `{}` input.
+test('codex names an MCP call by server and tool and keeps its arguments', () => {
+  const args = { channel: { id: 'list_1' }, body: 'done', key: 'k1' };
+  const [use] = createParser('codex')({
+    type: 'item.completed',
+    item: { type: 'mcp_tool_call', server: 'unleashd_buddy', tool: 'post', arguments: args, status: 'completed' },
+  });
+  assert.deepEqual(use, { type: 'tool.use', name: 'mcp__unleashd_buddy__post', input: args });
+});

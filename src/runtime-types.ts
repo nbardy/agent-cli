@@ -37,6 +37,7 @@ export const CODEX_REASONING_LEVELS = [
   'xhigh',
   'max',
   'ultra',
+  'persistent',
 ] as const;
 export type CodexReasoningLevel = (typeof CODEX_REASONING_LEVELS)[number];
 export const MUSE_REASONING_LEVELS = [

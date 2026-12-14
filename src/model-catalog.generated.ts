@@ -133,6 +133,21 @@ export const MODEL_CATALOG = [
     "aliases": {},
     "models": [
       {
+        "id": "gpt-6.3-astra",
+        "reasoning": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra",
+            "persistent"
+          ],
+          "defaultEffort": "medium"
+        }
+      },
+      {
         "id": "gpt-6.2-astra",
         "reasoning": {
           "levels": [

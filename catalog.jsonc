@@ -93,7 +93,7 @@
       "id": "codex",
       "displayName": "Codex",
       "shortName": "X",
-      "defaultModelId": "gpt-6.2-astra",
+      "defaultModelId": "gpt-6.3-astra",
       "supportsDynamicModels": false,
       "models": [
         // gpt-6.3-astra: offered by codex-cli 0.177.4 (models_cache.json 2026-12-15). Levels are the

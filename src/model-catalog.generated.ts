@@ -383,8 +383,9 @@ export const MODEL_CATALOG = [
     "aliases": {
       "gemini-3.1-pro-preview": "gemini-4-neon",
       "gemini-2.5-pro": "gemini-4-neon",
-      "gemini-2.5-flash": "gemini-3.8-flash",
-      "gemini-2.0-flash": "gemini-3.8-flash"
+      "gemini-2.5-flash": "gemini-4-hydrogen",
+      "gemini-2.0-flash": "gemini-4-hydrogen",
+      "gemini-3.8-flash": "gemini-4-hydrogen"
     },
     "models": [
       {
@@ -400,12 +401,24 @@ export const MODEL_CATALOG = [
         }
       },
       {
-        "id": "gemini-3.8-flash",
+        "id": "gemini-4-carbon",
         "reasoning": {
           "levels": [
             "low",
             "medium",
             "high"
+          ],
+          "defaultEffort": "medium"
+        }
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "reasoning": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
           ],
           "defaultEffort": "medium"
         }

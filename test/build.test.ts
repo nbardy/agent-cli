@@ -808,7 +808,7 @@ describe('model loop', () => {
       'muse-spark-1.3', // bare form → meta/ qualified
       'meta/muse-spark-1.3-contributor',
     ],
-    gemini: ['gemini-4-neon', 'gemini-3.8-flash'],
+    gemini: ['gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen'],
     cursor: [
       'composer-2.5',
       'grok-4.7-xhigh',

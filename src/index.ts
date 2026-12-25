@@ -36,6 +36,7 @@ export type {
   TurnCapabilities,
   TurnFiles,
   TurnGit,
+  TurnMcp,
   CapabilityName,
   CapabilityReport,
   CapabilityEncoding,

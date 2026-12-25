@@ -183,6 +183,8 @@ const CLAUDE_FILES: {
 function claudeCapabilities(caps: TurnCapabilities): CapabilityEncoding {
   const files = (CLAUDE_FILES[caps.files.t] as (f: TurnFiles) => ClaudeFiles)(caps.files);
   const web = CLAUDE_WEB[caps.web];
+  const mcpNames = caps.mcp === 'none' ? [] : Object.keys(caps.mcp.servers);
+  const mcpAllow = mcpNames.map((name) => `mcp__${name}__*`);
   const settings = {
     autoMemoryEnabled: false,
     permissions: {
@@ -191,7 +193,7 @@ function claudeCapabilities(caps: TurnCapabilities): CapabilityEncoding {
       // Guard: capabilities.test.ts checkout settings (all other turn kinds keep the read block).
       blockReadsOutsideWorkingDirectories: !(caps.files.t === 'write' && caps.files.shell === 'on'),
       blockWritesOutsideWorkingDirectories: true,
-      allow: [...files.allow, ...web],
+      allow: [...files.allow, ...web, ...mcpAllow],
     },
     ...files.sandbox,
   };
@@ -205,7 +207,9 @@ function claudeCapabilities(caps: TurnCapabilities): CapabilityEncoding {
       '--setting-sources',
       CLAUDE_SOURCES[caps.instructions],
       '--disable-slash-commands',
-      '--strict-mcp-config',
+      // When declared MCP servers are attached, `claudeMcpEncoding` supplies `--strict-mcp-config`
+      // together with `--mcp-config`; only emit bare `--strict-mcp-config` when blocking all MCP.
+      ...(mcpNames.length === 0 ? ['--strict-mcp-config'] : []),
       '--tools',
       [...files.tools, ...web].join(','),
       ...files.addDirs.flatMap((dir) => ['--add-dir', dir]),

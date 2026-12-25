@@ -294,6 +294,15 @@ const PERMISSIONS: {
     ),
 };
 
+function effectiveMcpServers(
+  request: ExecuteCommandRequest
+): Readonly<Record<string, McpServerSpec>> | undefined {
+  if (request.capabilities !== undefined) {
+    return request.capabilities.mcp === 'none' ? undefined : request.capabilities.mcp.servers;
+  }
+  return request.mcpServers;
+}
+
 /**
  * The command one turn spawns. Pure for every request except an emulated fork, whose session
  * preparation copies the source session file (session.ts); `executeCommand` spawns exactly this.
@@ -317,7 +326,7 @@ export function turnCommand(
     fork: session.fork,
     cwd: request.cwd,
     bypassPermissions: permissions.bypassPermissions,
-    mcpServers: request.mcpServers,
+    mcpServers: effectiveMcpServers(request),
     extraArgs: [
       ...buildModeExtraArgs(
         canonicalHarness,
@@ -376,7 +385,7 @@ export function executeCommand(request: ExecuteCommandRequest): ExecuteCommandHa
   // Runner-enforced required MCP where the CLI would drop a failed server
   // silently (cursor stdio; every harness for HTTP — see requiresStartupProbe).
   const harnessConfig = getHarness(request.harness);
-  const probe = Object.entries(request.mcpServers ?? {}).filter(
+  const probe = Object.entries(effectiveMcpServers(request) ?? {}).filter(
     ([, server]) => server.required && requiresStartupProbe(harnessConfig, server)
   );
   return { ...followExecution(dir, record, pid, { ownsJournal, probe }), spec };

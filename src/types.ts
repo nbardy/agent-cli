@@ -171,12 +171,22 @@ export type TurnGit =
   | { readonly t: 'worktree'; readonly dirs: readonly string[] };
 
 /**
+ * MCP servers a capability-limited turn may reach.
+ *
+ * none: no MCP server (global MCP config is stripped where the harness supports it).
+ * only: exclusively the named servers declared here (global MCP config stays stripped).
+ */
+export type TurnMcp =
+  | 'none'
+  | { readonly t: 'only'; readonly servers: Readonly<Record<string, McpServerSpec>> };
+
+/**
  * Everything one turn may do. A caller that passes this gives up the harness's default
  * (unattended, permissions bypassed) invocation: each harness turns it into its own flags and
  * reports, per capability, whether the harness enforces it or can only be told
- * (`capabilityReport`). No field is optional; `agents`, `schedule` and `mcp` have one value
- * today, so a turn with a capability set never spawns agents, schedules or triggers work, or
- * reaches an MCP server.
+ * (`capabilityReport`). No field is optional; `agents` and `schedule` have one value today, so a
+ * turn with a capability set never spawns agents or schedules work; `mcp` is `'none'` or an
+ * explicit allowlist of servers (`{ t: 'only', servers }`).
  *
  * `instructions`: which instruction files the harness loads on its own. `none`: neither the
  * user-level (global) instructions and memory nor the repository's. `project`: the
@@ -188,7 +198,7 @@ export interface TurnCapabilities {
   readonly instructions: 'none' | 'project';
   readonly agents: 'off';
   readonly schedule: 'off';
-  readonly mcp: 'none';
+  readonly mcp: TurnMcp;
 }
 
 /** The capabilities a report covers. `reads` and `writes` split `files`: a harness may

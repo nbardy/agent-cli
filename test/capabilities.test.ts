@@ -540,3 +540,54 @@ describe('a capability set refuses what would widen it', () => {
     );
   });
 });
+
+describe('a capability set with declared mcp servers', () => {
+  const withBoard = (capsIn: TurnCapabilities): TurnCapabilities => ({
+    ...capsIn,
+    mcp: { t: 'only', servers: { unleashd_buddy: HTTP } },
+  });
+
+  it('claude pre-approves only the declared MCP server and avoids duplicate --strict-mcp-config', () => {
+    const spec = turnCommand({
+      harness: 'claude',
+      mode: 'conversation',
+      prompt: 'p',
+      cwd: KINDS.seat.cwd,
+      model: 'm',
+      capabilities: withBoard(KINDS.seat.caps),
+    });
+    assert.equal(spec.argv.filter((a) => a === '--strict-mcp-config').length, 1);
+    const settingsIdx = spec.argv.indexOf('--settings');
+    const parsed = JSON.parse(spec.argv[settingsIdx + 1]!);
+    assert.deepEqual(parsed.permissions.allow, ['mcp__unleashd_buddy__*']);
+    assert.ok(spec.argv.includes('--mcp-config'));
+    assert.equal(spec.env?.AGENT_CLI_MCP_UNLEASHD_BUDDY__AUTHORIZATION, 'Bearer t0k');
+  });
+
+  it('codex attaches declared MCP flags alongside --ignore-user-config', () => {
+    const spec = turnCommand({
+      harness: 'codex',
+      mode: 'conversation',
+      prompt: 'p',
+      cwd: KINDS.seat.cwd,
+      model: 'm',
+      capabilities: withBoard(KINDS.seat.caps),
+    });
+    assert.ok(spec.argv.includes('--ignore-user-config'));
+    assert.ok(spec.argv.includes('mcp_servers.unleashd_buddy.url="http://127.0.0.1:9/mcp"'));
+    assert.equal(spec.env?.AGENT_CLI_MCP_UNLEASHD_BUDDY__AUTHORIZATION, 'Bearer t0k');
+  });
+
+  it('gemini routes declared MCP through agy ACP driver', () => {
+    const spec = turnCommand({
+      harness: 'gemini',
+      mode: 'conversation',
+      prompt: 'p',
+      cwd: KINDS.seat.cwd,
+      model: 'm',
+      capabilities: withBoard(KINDS.seat.caps),
+    });
+    assert.ok(spec.env?.AGENT_CLI_AGY_MCP?.includes('unleashd_buddy'));
+    assert.equal(spec.env?.AGENT_CLI_MCP_UNLEASHD_BUDDY__AUTHORIZATION, 'Bearer t0k');
+  });
+});

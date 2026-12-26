@@ -591,3 +591,67 @@ describe('a capability set with declared mcp servers', () => {
     assert.equal(spec.env?.AGENT_CLI_MCP_UNLEASHD_BUDDY__AUTHORIZATION, 'Bearer t0k');
   });
 });
+
+describe('a capability set with agents: on', () => {
+  const withAgents = (capsIn: TurnCapabilities): TurnCapabilities => ({
+    ...capsIn,
+    agents: 'on',
+  });
+
+  it('claude appends Agent to --tools and permissions.allow without Cron/Schedule/RemoteTrigger while keeping --strict-mcp-config', () => {
+    const spec = turnCommand({
+      harness: 'claude',
+      mode: 'conversation',
+      prompt: 'p',
+      cwd: KINDS.checkout.cwd,
+      model: 'm',
+      capabilities: withAgents(KINDS.checkout.caps),
+    });
+    const tools = spec.argv[spec.argv.indexOf('--tools') + 1]!.split(',');
+    assert.ok(tools.includes('Agent'));
+    assert.ok(!tools.some((t) => /Cron|ScheduleWakeup|RemoteTrigger/.test(t)));
+    assert.ok(spec.argv.includes('--strict-mcp-config'));
+    const parsed = JSON.parse(spec.argv[spec.argv.indexOf('--settings') + 1]!);
+    assert.ok(parsed.permissions.allow.includes('Agent'));
+    assert.equal(capabilityReport('claude', withAgents(KINDS.checkout.caps)).agents.t, 'enforced');
+  });
+
+  it('codex omits multi_agent and multi_agent_v2 from --disable while keeping other features disabled and --ignore-user-config', () => {
+    const spec = turnCommand({
+      harness: 'codex',
+      mode: 'conversation',
+      prompt: 'p',
+      cwd: KINDS.checkout.cwd,
+      model: 'm',
+      capabilities: withAgents(KINDS.checkout.caps),
+    });
+    assert.ok(spec.argv.includes('--ignore-user-config'));
+    assert.ok(!spec.argv.includes('multi_agent'));
+    assert.ok(!spec.argv.includes('multi_agent_v2'));
+    for (const f of ['apps', 'plugins', 'hooks', 'browser_use', 'computer_use']) {
+      assert.ok(spec.argv.includes(f), `expected ${f} to remain disabled`);
+    }
+    assert.equal(capabilityReport('codex', withAgents(KINDS.checkout.caps)).agents.t, 'enforced');
+  });
+
+  it('gemini (agy) passes session/resume + agents: on + declared MCP cleanly through agy-acp-driver', () => {
+    const spec = turnCommand({
+      harness: 'gemini',
+      mode: 'conversation',
+      prompt: 'p',
+      cwd: KINDS.checkout.cwd,
+      model: 'gemini-3-flash',
+      resumeSessionId: 'agy-sess-42',
+      capabilities: {
+        ...withAgents(KINDS.checkout.caps),
+        mcp: { t: 'only', servers: { unleashd_buddy: HTTP } },
+      },
+    });
+    assert.ok(spec.argv[1]?.endsWith('agy-acp-driver.cjs'));
+    const launch = JSON.parse(spec.argv[2]!);
+    assert.equal(launch.resume, 'agy-sess-42');
+    assert.equal(launch.model, 'gemini-3-flash');
+    assert.ok(spec.env?.AGENT_CLI_AGY_MCP?.includes('unleashd_buddy'));
+    assert.equal(spec.env?.AGENT_CLI_MCP_UNLEASHD_BUDDY__AUTHORIZATION, 'Bearer t0k');
+  });
+});

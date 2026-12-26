@@ -113,6 +113,10 @@ const CLAUDE_WEB = {
   off: [],
   on: ['WebSearch', 'WebFetch'],
 } as const satisfies Record<TurnCapabilities['web'], readonly string[]>;
+const CLAUDE_AGENTS = {
+  off: [],
+  on: ['Agent'],
+} as const satisfies Record<TurnCapabilities['agents'], readonly string[]>;
 const CLAUDE_SOURCES = {
   none: '',
   project: 'project',
@@ -183,6 +187,7 @@ const CLAUDE_FILES: {
 function claudeCapabilities(caps: TurnCapabilities): CapabilityEncoding {
   const files = (CLAUDE_FILES[caps.files.t] as (f: TurnFiles) => ClaudeFiles)(caps.files);
   const web = CLAUDE_WEB[caps.web];
+  const agents = CLAUDE_AGENTS[caps.agents];
   const mcpNames = caps.mcp === 'none' ? [] : Object.keys(caps.mcp.servers);
   const mcpAllow = mcpNames.map((name) => `mcp__${name}__*`);
   const settings = {
@@ -193,7 +198,7 @@ function claudeCapabilities(caps: TurnCapabilities): CapabilityEncoding {
       // Guard: capabilities.test.ts checkout settings (all other turn kinds keep the read block).
       blockReadsOutsideWorkingDirectories: !(caps.files.t === 'write' && caps.files.shell === 'on'),
       blockWritesOutsideWorkingDirectories: true,
-      allow: [...files.allow, ...web, ...mcpAllow],
+      allow: [...files.allow, ...web, ...agents, ...mcpAllow],
     },
     ...files.sandbox,
   };
@@ -211,7 +216,7 @@ function claudeCapabilities(caps: TurnCapabilities): CapabilityEncoding {
       // together with `--mcp-config`; only emit bare `--strict-mcp-config` when blocking all MCP.
       ...(mcpNames.length === 0 ? ['--strict-mcp-config'] : []),
       '--tools',
-      [...files.tools, ...web].join(','),
+      [...files.tools, ...web, ...agents].join(','),
       ...files.addDirs.flatMap((dir) => ['--add-dir', dir]),
       '--settings',
       JSON.stringify(settings),

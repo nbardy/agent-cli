@@ -107,9 +107,8 @@ function codexMcpEncoding(servers: Readonly<Record<string, McpServerSpec>>): Mcp
 //   feature in `codex features list` or `-c agents.*` key was found that removes them
 //   (`agents.max_threads=0` is rejected: "must be at least 1"), so `agents` is reported as not
 //   held, with that evidence.
+const CODEX_AGENT_FEATURES = ['multi_agent', 'multi_agent_v2'] as const;
 const CODEX_ALWAYS_OFF = [
-  'multi_agent',
-  'multi_agent_v2',
   'apps',
   'plugins',
   'hooks',
@@ -197,6 +196,8 @@ function codexCapabilities(caps: TurnCapabilities): CapabilityEncoding {
     CODEX_FILES[caps.files.t] as (f: TurnFiles) => ReturnType<(typeof CODEX_FILES)['read']>
   )(caps.files);
   const instructions = CODEX_INSTRUCTIONS[caps.instructions];
+  const disabled =
+    caps.agents === 'on' ? CODEX_ALWAYS_OFF : [...CODEX_AGENT_FEATURES, ...CODEX_ALWAYS_OFF];
   return {
     t: 'enforcing',
     args: [
@@ -208,16 +209,19 @@ function codexCapabilities(caps: TurnCapabilities): CapabilityEncoding {
       '-c',
       `web_search="${CODEX_WEB[caps.web]}"`,
       ...instructions.args,
-      ...CODEX_ALWAYS_OFF.flatMap((feature) => ['--disable', feature]),
+      ...disabled.flatMap((feature) => ['--disable', feature]),
     ],
     report: {
       reads: CODEX_READS,
       writes: ENFORCED,
       shell: files.shell,
       web: ENFORCED,
-      agents: advisory(
-        'NOT held: with multi_agent and multi_agent_v2 disabled codex still offers collaboration.spawn_agent, and a real call used it to start a sub-agent (2026-11-11); no flag removes it'
-      ),
+      agents:
+        caps.agents === 'on'
+          ? ENFORCED
+          : advisory(
+              'NOT held: with multi_agent and multi_agent_v2 disabled codex still offers collaboration.spawn_agent, and a real call used it to start a sub-agent (2026-11-11); no flag removes it'
+            ),
       schedule: ENFORCED,
       mcp: ENFORCED,
       instructions: instructions.report,

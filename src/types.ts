@@ -184,9 +184,9 @@ export type TurnMcp =
  * Everything one turn may do. A caller that passes this gives up the harness's default
  * (unattended, permissions bypassed) invocation: each harness turns it into its own flags and
  * reports, per capability, whether the harness enforces it or can only be told
- * (`capabilityReport`). No field is optional; `agents` and `schedule` have one value today, so a
- * turn with a capability set never spawns agents or schedules work; `mcp` is `'none'` or an
- * explicit allowlist of servers (`{ t: 'only', servers }`).
+ * (`capabilityReport`). No field is optional; `schedule` is always `'off'` today, `agents` is
+ * `'off' | 'on'` (subagent helpers), and `mcp` is `'none'` or an explicit allowlist of servers
+ * (`{ t: 'only', servers }`).
  *
  * `instructions`: which instruction files the harness loads on its own. `none`: neither the
  * user-level (global) instructions and memory nor the repository's. `project`: the
@@ -196,7 +196,7 @@ export interface TurnCapabilities {
   readonly files: TurnFiles;
   readonly web: 'off' | 'on';
   readonly instructions: 'none' | 'project';
-  readonly agents: 'off';
+  readonly agents: 'off' | 'on';
   readonly schedule: 'off';
   readonly mcp: TurnMcp;
 }

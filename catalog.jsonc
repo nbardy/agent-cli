@@ -11,7 +11,7 @@
 // `supportsDynamicModels` allows ad-hoc `provider/model` IDs (opencode).
 // `aliases` map retired/shorthand ids onto a current `id` (historical session labels).
 {
-  "revision": "2026-12-15.gpt-6.3-astra",
+  "revision": "2026-12-28.gemini-helium",
   "providers": [
     {
       "id": "pi",
@@ -162,6 +162,11 @@
           "id": "gemini-4-carbon",
           "displayName": "Gemini 4 Carbon",
           "reasoning": { "levels": ["low", "medium", "high"], "defaultEffort": "medium" }
+        },
+        {
+          "id": "gemini-helium",
+          "displayName": "Gemini Helium",
+          "reasoning": { "levels": ["low", "medium", "high", "xhigh"], "defaultEffort": "medium" }
         },
         {
           "id": "gemini-4-hydrogen",

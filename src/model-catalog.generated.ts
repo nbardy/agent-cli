@@ -412,6 +412,18 @@ export const MODEL_CATALOG = [
         }
       },
       {
+        "id": "gemini-helium",
+        "reasoning": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "medium"
+        }
+      },
+      {
         "id": "gemini-4-hydrogen",
         "reasoning": {
           "levels": [

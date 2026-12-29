@@ -6,6 +6,7 @@ import {
   CLAUDE_PRINT_BG_WAIT_CEILING_MS,
 } from '../src/harnesses/claude.ts';
 import { listHarnesses } from '../src/harnesses/index.ts';
+import { MODEL_CATALOG } from '../src/model-catalog.generated.ts';
 import { commandSpawnEnv } from '../src/process-runner.ts';
 import { resolveBinary } from '../src/resolve.ts';
 
@@ -407,14 +408,7 @@ describe('cursor', () => {
     // with `agent --help` listing `--force` alongside `--yolo`.
   });
 
-  it('cursor-agent fallback binary still resolves when agent missing (via resolveBinary fallback)', async () => {
-    const { resolveBinary } = await import('../src/resolve.ts');
-    // In CI the temp shim may only provide `agent`; this just asserts the
-    // fallback mapping exists — the real probe is in resolve.ts.
-    // We test that `agent` resolves to something (either agent or cursor-agent).
-    const p = resolveBinary('agent');
-    assert.ok(p.includes('agent'));
-  });
+  // launch-classification.test.ts exercises the legacy binary on an isolated PATH.
 });
 
 // =============================================================================
@@ -809,16 +803,7 @@ describe('model loop', () => {
       'meta/muse-spark-1.3-contributor',
     ],
     gemini: ['gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen'],
-    cursor: [
-      'composer-2.5',
-      'grok-4.7-xhigh',
-      'grok-4.7-high',
-      'grok-4.7-medium',
-      'grok-4.7-low',
-      'cursor-grok-4.5-high',
-      'cursor-grok-4.5-medium',
-      'cursor-grok-4.5-low',
-    ],
+    cursor: MODEL_CATALOG.find((p) => p.id === 'cursor')!.models.map((m) => m.id),
     muse: ['muse-spark-1.1', 'muse-spark-1.2-contributor', 'muse-spark-1.3', 'muse-spark-1.3-contributor'],
   };
 
@@ -839,6 +824,8 @@ describe('model loop', () => {
         });
         // Basic sanity: argv starts with the binary
         assert.strictEqual(spec.argv[0], expectedBinary(harness));
+        // Cursor embeds effort and Fast in the id. Matching only the prefix loses the selection.
+        if (harness === 'cursor') assert.equal(spec.argv[spec.argv.indexOf('--model') + 1], model);
         // Model appears in argv (either directly, decomposed, or normalized).
         // OpenCode normalizes openai/X → opencode/X, so check both forms.
         const normalized = model.replace(/^openai\//, 'opencode/');

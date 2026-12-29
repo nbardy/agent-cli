@@ -446,7 +446,9 @@ export const MODEL_CATALOG = [
       "composer-2-fast": "composer-2.5",
       "composer-2.5-fast": "composer-2.5",
       "grok-4.5": "cursor-grok-4.5-high",
-      "grok-4.7": "grok-4.7-high"
+      "grok-4.7": "grok-4.7-high",
+      "claude-sonnet-5-6": "claude-sonnet-5-6-high",
+      "claude-opus-5-6": "claude-opus-5-6-high"
     },
     "models": [
       {
@@ -471,6 +473,62 @@ export const MODEL_CATALOG = [
       },
       {
         "id": "grok-4.7-low",
+        "reasoning": null
+      },
+      {
+        "id": "grok-4.7-xhigh-fast",
+        "reasoning": null
+      },
+      {
+        "id": "grok-4.7-high-fast",
+        "reasoning": null
+      },
+      {
+        "id": "grok-4.7-medium-fast",
+        "reasoning": null
+      },
+      {
+        "id": "grok-4.7-low-fast",
+        "reasoning": null
+      },
+      {
+        "id": "claude-sonnet-5-6-max",
+        "reasoning": null
+      },
+      {
+        "id": "claude-sonnet-5-6-xhigh",
+        "reasoning": null
+      },
+      {
+        "id": "claude-sonnet-5-6-high",
+        "reasoning": null
+      },
+      {
+        "id": "claude-sonnet-5-6-medium",
+        "reasoning": null
+      },
+      {
+        "id": "claude-sonnet-5-6-low",
+        "reasoning": null
+      },
+      {
+        "id": "claude-opus-5-6-max",
+        "reasoning": null
+      },
+      {
+        "id": "claude-opus-5-6-xhigh",
+        "reasoning": null
+      },
+      {
+        "id": "claude-opus-5-6-high",
+        "reasoning": null
+      },
+      {
+        "id": "claude-opus-5-6-medium",
+        "reasoning": null
+      },
+      {
+        "id": "claude-opus-5-6-low",
         "reasoning": null
       },
       {
